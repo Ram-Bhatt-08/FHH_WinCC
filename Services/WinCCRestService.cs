@@ -11,77 +11,92 @@ namespace FHH_Demo_WinCC.Services
     {
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
+        private readonly ILogger<WinCCRestService> _logger;
+        private readonly string _baseUrl;
 
         public WinCCRestService(
             HttpClient httpClient,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            ILogger<WinCCRestService> logger)
         {
             _httpClient = httpClient;
             _configuration = configuration;
+            _logger = logger;
 
+            // Read and validate WinCC BaseUrl
+            string configuredUrl =
+                _configuration["WinCC:BaseUrl"] ?? "";
+
+            if (!Uri.TryCreate(
+                configuredUrl,
+                UriKind.Absolute,
+                out Uri? baseUri) ||
+                (baseUri.Scheme != Uri.UriSchemeHttp &&
+                 baseUri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new InvalidOperationException(
+                    "Invalid or missing WinCC:BaseUrl configuration.");
+            }
+
+            _baseUrl = baseUri.AbsoluteUri.TrimEnd('/');
+
+            // Configure Basic Authentication only
+            // when both username and password are provided.
             string username =
                 _configuration["WinCC:Username"] ?? "";
 
             string password =
                 _configuration["WinCC:Password"] ?? "";
 
-            if (!string.IsNullOrWhiteSpace(username) ||
+            if (!string.IsNullOrWhiteSpace(username) &&
                 !string.IsNullOrWhiteSpace(password))
             {
                 string credentials =
                     Convert.ToBase64String(
                         Encoding.UTF8.GetBytes(
-                            $"{username}:{password}"
-                        )
-                    );
+                            $"{username}:{password}"));
 
                 _httpClient.DefaultRequestHeaders.Authorization =
                     new AuthenticationHeaderValue(
                         "Basic",
-                        credentials
-                    );
+                        credentials);
             }
         }
 
         // Read a single WinCC tag value
         public async Task<double?> GetTagValueAsync(string tagName)
         {
+            if (string.IsNullOrWhiteSpace(tagName))
+            {
+                _logger.LogWarning(
+                    "WinCC tag name cannot be empty.");
+
+                return null;
+            }
+
             try
             {
-                string baseUrl =
-                    _configuration["WinCC:BaseUrl"]?.TrimEnd('/') ?? "";
-
-                // Validate WinCC Base URL
-                if (string.IsNullOrWhiteSpace(baseUrl))
-                {
-                    Console.WriteLine(
-                        "WinCC Error: BaseUrl is missing in configuration."
-                    );
-
-                    return null;
-                }
-
-                // Validate absolute URL
-                if (!Uri.TryCreate(
-                    baseUrl,
-                    UriKind.Absolute,
-                    out Uri? baseUri))
-                {
-                    Console.WriteLine(
-                        "WinCC Error: Invalid BaseUrl configuration."
-                    );
-
-                    return null;
-                }
-
                 string url =
-                    $"{baseUri.AbsoluteUri.TrimEnd('/')}" +
-                    $"/tagManagement/Value/{Uri.EscapeDataString(tagName)}";
+                    $"{_baseUrl}/tagManagement/Value/" +
+                    Uri.EscapeDataString(tagName);
 
-                HttpResponseMessage response =
+                using HttpResponseMessage response =
                     await _httpClient.GetAsync(url);
 
-                response.EnsureSuccessStatusCode();
+                if (!response.IsSuccessStatusCode)
+                {
+                    string error =
+                        await response.Content.ReadAsStringAsync();
+
+                    _logger.LogError(
+                        "WinCC API error for tag {TagName}. " +
+                        "Status: {StatusCode}. Response: {Response}",
+                        tagName,
+                        (int)response.StatusCode,
+                        error);
+
+                    return null;
+                }
 
                 string json =
                     await response.Content.ReadAsStringAsync();
@@ -93,9 +108,9 @@ namespace FHH_Demo_WinCC.Services
                     "value",
                     out JsonElement valueElement))
                 {
-                    Console.WriteLine(
-                        $"WinCC Error: Value property missing for {tagName}"
-                    );
+                    _logger.LogWarning(
+                        "Value property missing for WinCC tag {TagName}.",
+                        tagName);
 
                     return null;
                 }
@@ -120,17 +135,45 @@ namespace FHH_Demo_WinCC.Services
                     return result;
                 }
 
-                Console.WriteLine(
-                    $"WinCC Error: Invalid value received for {tagName}"
-                );
+                _logger.LogWarning(
+                    "Invalid value received for WinCC tag {TagName}.",
+                    tagName);
+
+                return null;
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "WinCC connection error for tag {TagName}.",
+                    tagName);
+
+                return null;
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Invalid JSON received for tag {TagName}.",
+                    tagName);
+
+                return null;
+            }
+            catch (TaskCanceledException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "WinCC request timed out for tag {TagName}.",
+                    tagName);
 
                 return null;
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"WinCC Tag Error ({tagName}): {ex.Message}"
-                );
+                _logger.LogError(
+                    ex,
+                    "Unexpected error reading WinCC tag {TagName}.",
+                    tagName);
 
                 return null;
             }
@@ -170,10 +213,12 @@ namespace FHH_Demo_WinCC.Services
                 (int)(await GetTagValueAsync("M01_MachineStatus") ?? 0);
 
             machine.HighTemperatureAlarm =
-                (await GetTagValueAsync("M01_HighTemperatureAlarm") ?? 0) == 1;
+                (await GetTagValueAsync(
+                    "M01_HighTemperatureAlarm") ?? 0) == 1;
 
             machine.LowPressureAlarm =
-                (await GetTagValueAsync("M01_LowPressureAlarm") ?? 0) == 1;
+                (await GetTagValueAsync(
+                    "M01_LowPressureAlarm") ?? 0) == 1;
 
             return machine;
         }
