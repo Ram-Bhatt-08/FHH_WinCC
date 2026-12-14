@@ -1,4 +1,4 @@
-﻿
+
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -19,17 +19,31 @@ namespace FHH_Demo_WinCC.Services
             _httpClient = httpClient;
             _configuration = configuration;
 
-            string username = _configuration["WinCC:Username"] ?? "";
-            string password = _configuration["WinCC:Password"] ?? "";
+            string username =
+                _configuration["WinCC:Username"] ?? "";
 
-            string credentials = Convert.ToBase64String(
-                Encoding.UTF8.GetBytes($"{username}:{password}")
-            );
+            string password =
+                _configuration["WinCC:Password"] ?? "";
 
-            _httpClient.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Basic", credentials);
+            if (!string.IsNullOrWhiteSpace(username) ||
+                !string.IsNullOrWhiteSpace(password))
+            {
+                string credentials =
+                    Convert.ToBase64String(
+                        Encoding.UTF8.GetBytes(
+                            $"{username}:{password}"
+                        )
+                    );
+
+                _httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue(
+                        "Basic",
+                        credentials
+                    );
+            }
         }
 
+        // Read a single WinCC tag value
         public async Task<double?> GetTagValueAsync(string tagName)
         {
             try
@@ -37,20 +51,65 @@ namespace FHH_Demo_WinCC.Services
                 string baseUrl =
                     _configuration["WinCC:BaseUrl"]?.TrimEnd('/') ?? "";
 
-                string url = $"{baseUrl}/tagManagement/Value/{tagName}";
+                // Validate WinCC Base URL
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    Console.WriteLine(
+                        "WinCC Error: BaseUrl is missing in configuration."
+                    );
+
+                    return null;
+                }
+
+                // Validate absolute URL
+                if (!Uri.TryCreate(
+                    baseUrl,
+                    UriKind.Absolute,
+                    out Uri? baseUri))
+                {
+                    Console.WriteLine(
+                        "WinCC Error: Invalid BaseUrl configuration."
+                    );
+
+                    return null;
+                }
+
+                string url =
+                    $"{baseUri.AbsoluteUri.TrimEnd('/')}" +
+                    $"/tagManagement/Value/{Uri.EscapeDataString(tagName)}";
 
                 HttpResponseMessage response =
                     await _httpClient.GetAsync(url);
 
                 response.EnsureSuccessStatusCode();
 
-                string json = await response.Content.ReadAsStringAsync();
+                string json =
+                    await response.Content.ReadAsStringAsync();
 
-                using JsonDocument document = JsonDocument.Parse(json);
+                using JsonDocument document =
+                    JsonDocument.Parse(json);
 
-                string? value = document.RootElement
-                    .GetProperty("value")
-                    .GetString();
+                if (!document.RootElement.TryGetProperty(
+                    "value",
+                    out JsonElement valueElement))
+                {
+                    Console.WriteLine(
+                        $"WinCC Error: Value property missing for {tagName}"
+                    );
+
+                    return null;
+                }
+
+                string? value = valueElement.ValueKind switch
+                {
+                    JsonValueKind.String =>
+                        valueElement.GetString(),
+
+                    JsonValueKind.Number =>
+                        valueElement.GetRawText(),
+
+                    _ => null
+                };
 
                 if (double.TryParse(
                     value,
@@ -61,15 +120,23 @@ namespace FHH_Demo_WinCC.Services
                     return result;
                 }
 
+                Console.WriteLine(
+                    $"WinCC Error: Invalid value received for {tagName}"
+                );
+
                 return null;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"WinCC Tag Error ({tagName}): {ex.Message}");
+                Console.WriteLine(
+                    $"WinCC Tag Error ({tagName}): {ex.Message}"
+                );
+
                 return null;
             }
         }
 
+        // Read all machine data
         public async Task<MachineLiveData> GetMachineDataAsync()
         {
             var machine = new MachineLiveData
