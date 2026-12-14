@@ -1,0 +1,72 @@
+Option Explicit
+Function action
+
+
+
+    Dim temperature
+    Dim pressure
+    Dim motorRPM
+    Dim vibration
+    Dim productionCount
+    Dim rejectedProducts
+    Dim machineSpeed
+    Dim machineStatus
+    Dim highTempAlarm
+    Dim lowPressureAlarm
+
+    Randomize
+
+    ' Generate machine sensor values
+    temperature = 65 + Rnd * 30
+    pressure = 5 + Rnd * 2.5
+    motorRPM = 1200 + Int(Rnd * 600)
+    vibration = 1 + Rnd * 7
+    machineSpeed = 40 + Rnd * 60
+
+    ' Machine status: 1 = Running
+    machineStatus = 1
+
+    ' Read existing production count
+    productionCount = HMIRuntime.Tags("M01_ProductionCount").Read
+
+    If productionCount < 0 Then
+        productionCount = 0
+    End If
+
+    productionCount = productionCount + 1
+
+    ' Read existing rejected products
+    rejectedProducts = HMIRuntime.Tags("M01_RejectedProducts").Read
+
+    ' Randomly generate rejected products
+    If Rnd < 0.10 Then
+        rejectedProducts = rejectedProducts + 1
+    End If
+
+    ' Temperature alarm
+    If temperature >= 90 Then
+        highTempAlarm = 1
+    Else
+        highTempAlarm = 0
+    End If
+
+    ' Low pressure alarm
+    If pressure < 5.5 Then
+        lowPressureAlarm = 1
+    Else
+        lowPressureAlarm = 0
+    End If
+
+    ' Update WinCC Internal Tags
+    HMIRuntime.Tags("M01_Temperature").Write temperature
+    HMIRuntime.Tags("M01_Pressure").Write pressure
+    HMIRuntime.Tags("M01_MotorRPM").Write motorRPM
+    HMIRuntime.Tags("M01_Vibration").Write vibration
+    HMIRuntime.Tags("M01_ProductionCount").Write productionCount
+    HMIRuntime.Tags("M01_RejectedProducts").Write rejectedProducts
+    HMIRuntime.Tags("M01_MachineSpeed").Write machineSpeed
+    HMIRuntime.Tags("M01_MachineStatus").Write machineStatus
+    HMIRuntime.Tags("M01_HighTemperatureAlarm").Write highTempAlarm
+    HMIRuntime.Tags("M01_LowPressureAlarm").Write lowPressureAlarm
+
+End Function

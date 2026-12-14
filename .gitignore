@@ -1,0 +1,11 @@
+﻿
+# Visual Studio files
+.vs/
+
+# Build output
+bin/
+obj/
+
+# Configuration files (contains secrets)
+appsettings.json
+appsettings.*.json

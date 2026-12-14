@@ -1,0 +1,120 @@
+﻿@model FHH_Demo_WinCC.Models.MachineLiveData
+
+@if (Model != null)
+{
+    <!-- Machine Status -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">@Model.MachineName</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <strong>Machine Status</strong>
+
+                    @if (Model.MachineStatus == 1)
+                    {
+                        <h4 class="text-success">
+                            <i class="bi bi-check-circle-fill"></i>
+                            Running
+                        </h4>
+                    }
+                    else
+                    {
+                        <h4 class="text-danger">
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                            Stopped
+                        </h4>
+                    }
+                </div>
+
+                <div class="col-md-4">
+                    <strong>High Temperature Alarm</strong>
+
+                    @if (Model.HighTemperatureAlarm)
+                    {
+                        <h4 class="text-danger">Active</h4>
+                    }
+                    else
+                    {
+                        <h4 class="text-success">Normal</h4>
+                    }
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Low Pressure Alarm</strong>
+
+                    @if (Model.LowPressureAlarm)
+                    {
+                        <h4 class="text-danger">Active</h4>
+                    }
+                    else
+                    {
+                        <h4 class="text-success">Normal</h4>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Machine Live Readings -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header">
+            <h5 class="mb-0">Machine Live Readings</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-4">
+
+                <div class="col-md-4">
+                    <strong>Temperature</strong>
+                    <h4>@Model.Temperature °C</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Pressure</strong>
+                    <h4>@Model.Pressure</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Motor RPM</strong>
+                    <h4>@Model.MotorRPM</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Vibration</strong>
+                    <h4>@Model.Vibration</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Production Count</strong>
+                    <h4>@Model.ProductionCount</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Rejected Products</strong>
+                    <h4>@Model.RejectedProducts</h4>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Machine Speed</strong>
+                    <h4>@Model.MachineSpeed</h4>
+                </div>
+
+            </div>
+
+            <hr />
+
+            <p class="text-muted mb-0">
+                Last Updated:
+                @Model.RecordedAt.ToLocalTime().ToString("dd-MMM-yyyy hh:mm:ss tt")
+            </p>
+
+        </div>
+    </div>
+}

@@ -1,0 +1,911 @@
+﻿@{
+    ViewData["Title"] = "AI Assistant";
+}
+
+<style>
+    .ai-page {
+        padding: 24px;
+        background: #f4f7fb;
+        min-height: calc(100vh - 60px);
+    }
+
+    .ai-heading {
+        margin-bottom: 22px;
+    }
+
+        .ai-heading h2 {
+            font-weight: 700;
+            color: #172b4d;
+            margin-bottom: 6px;
+        }
+
+        .ai-heading p {
+            color: #718096;
+            margin: 0;
+        }
+
+    .chat-card {
+        border: 1px solid #e5eaf2;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 5px 25px rgba(20, 40, 80, 0.06);
+    }
+
+    .chat-header {
+        background: linear-gradient(120deg, #142b4a, #203e65);
+        color: white;
+        padding: 20px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .ai-profile {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .ai-logo {
+        width: 45px;
+        height: 45px;
+        border-radius: 13px;
+        background: rgba(255,255,255,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+    }
+
+    .ai-profile h5 {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .ai-profile small {
+        color: #c6d5e8;
+    }
+
+    .online-status {
+        background: rgba(34,197,94,0.15);
+        color: #86efac;
+        border: 1px solid rgba(134,239,172,0.3);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .chat-body {
+        padding: 22px;
+    }
+
+    #chatMessages {
+        height: 430px;
+        overflow-y: auto;
+        padding: 18px;
+        background: #f7f9fc;
+        border: 1px solid #edf0f5;
+        border-radius: 12px;
+        scroll-behavior: smooth;
+    }
+
+        #chatMessages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chatMessages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+    .message-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        align-items: flex-end;
+    }
+
+        .message-row.user-row {
+            justify-content: flex-end;
+        }
+
+    .message-avatar {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .ai-avatar {
+        background: #e0eaff;
+        color: #2455a4;
+    }
+
+    .user-avatar {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .message-content {
+        max-width: 78%;
+    }
+
+    .message-label {
+        font-size: 11px;
+        color: #8793a5;
+        margin-bottom: 5px;
+    }
+
+    .message-bubble {
+        padding: 12px 16px;
+        border-radius: 14px;
+        font-size: 14px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .ai-bubble {
+        background: white;
+        color: #334155;
+        border: 1px solid #e5eaf2;
+        border-bottom-left-radius: 4px;
+    }
+
+    .user-bubble {
+        background: #2459a6;
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+
+    /* ChatGPT-style formatting for AI responses */
+    .ai-bubble {
+        overflow-wrap: anywhere;
+    }
+
+        .ai-bubble > :first-child {
+            margin-top: 0;
+        }
+
+        .ai-bubble > :last-child {
+            margin-bottom: 0;
+        }
+
+        .ai-bubble h1,
+        .ai-bubble h2,
+        .ai-bubble h3,
+        .ai-bubble h4,
+        .ai-bubble h5,
+        .ai-bubble h6 {
+            color: #1e293b;
+            font-weight: 700;
+            line-height: 1.35;
+            margin: 18px 0 9px;
+        }
+
+        .ai-bubble h1 {
+            font-size: 1.35rem;
+        }
+
+        .ai-bubble h2 {
+            font-size: 1.2rem;
+        }
+
+        .ai-bubble h3 {
+            font-size: 1.08rem;
+        }
+
+        .ai-bubble p {
+            margin: 0 0 12px;
+        }
+
+        .ai-bubble ul,
+        .ai-bubble ol {
+            padding-left: 24px;
+            margin: 8px 0 14px;
+        }
+
+        .ai-bubble li {
+            margin-bottom: 6px;
+            padding-left: 3px;
+        }
+
+        .ai-bubble strong {
+            color: #172b4d;
+        }
+
+        .ai-bubble blockquote {
+            border-left: 4px solid #8eb5f0;
+            margin: 12px 0;
+            padding: 8px 14px;
+            background: #f4f7fb;
+            color: #52627a;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .ai-bubble pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 9px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+            .ai-bubble pre code {
+                background: transparent;
+                color: inherit;
+                padding: 0;
+                white-space: pre;
+            }
+
+        .ai-bubble code {
+            background: #eef2f7;
+            color: #be185d;
+            border-radius: 4px;
+            padding: 2px 5px;
+            font-size: 0.9em;
+        }
+
+        .ai-bubble table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            display: block;
+            overflow-x: auto;
+        }
+
+        .ai-bubble th,
+        .ai-bubble td {
+            border: 1px solid #dbe3ee;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .ai-bubble th {
+            background: #edf4ff;
+            color: #243b5a;
+            font-weight: 700;
+        }
+
+        .ai-bubble a {
+            color: #2459a6;
+            text-decoration: underline;
+        }
+
+        .ai-bubble hr {
+            border: 0;
+            border-top: 1px solid #e2e8f0;
+            margin: 16px 0;
+        }
+
+    .welcome-message {
+        text-align: center;
+        padding: 25px 15px;
+    }
+
+    .welcome-icon {
+        width: 65px;
+        height: 65px;
+        margin: 0 auto 15px;
+        border-radius: 20px;
+        background: #e9f0ff;
+        color: #2459a6;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 30px;
+    }
+
+    .welcome-message h5 {
+        color: #263b5b;
+        font-weight: 700;
+    }
+
+    .welcome-message p {
+        color: #8491a5;
+        font-size: 13px;
+    }
+
+    .suggestion-heading {
+        font-size: 13px;
+        color: #52627a;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .suggestion-btn {
+        background: white;
+        border: 1px solid #dce5f1;
+        color: #425875;
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-size: 12px;
+        transition: all 0.2s;
+    }
+
+        .suggestion-btn:hover {
+            background: #edf4ff;
+            border-color: #8eb5f0;
+            color: #2459a6;
+        }
+
+    .chat-input-area {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        background: white;
+        border: 1px solid #dfe6ef;
+        border-radius: 12px;
+    }
+
+        .chat-input-area input {
+            border: none;
+            box-shadow: none !important;
+            padding: 9px 10px;
+            font-size: 14px;
+        }
+
+            .chat-input-area input:focus {
+                outline: none;
+            }
+
+    .send-btn {
+        background: #2459a6;
+        color: white;
+        border: none;
+        border-radius: 9px;
+        padding: 9px 22px;
+        font-weight: 600;
+        transition: 0.2s;
+    }
+
+        .send-btn:hover {
+            background: #194783;
+            color: white;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+    .clear-btn {
+        color: #d5e3f5;
+        border: 1px solid rgba(255,255,255,0.25);
+        background: transparent;
+        border-radius: 7px;
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+
+        .clear-btn:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+    .typing-indicator {
+        display: flex;
+        gap: 5px;
+        padding: 4px 0;
+    }
+
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: #8294ad;
+            border-radius: 50%;
+            animation: typing 1.2s infinite ease-in-out;
+        }
+
+            .typing-indicator span:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+
+            .typing-indicator span:nth-child(3) {
+                animation-delay: 0.4s;
+            }
+
+    @@keyframes typing {
+        0%, 60%, 100% {
+            transform: translateY(0);
+            opacity: 0.5;
+        }
+
+        30% {
+            transform: translateY(-5px);
+            opacity: 1;
+        }
+    }
+
+    .chat-footer-note {
+        color: #98a3b3;
+        font-size: 11px;
+        text-align: center;
+        margin-top: 13px;
+    }
+
+    @@media (max-width: 768px) {
+        .ai-page {
+            padding: 12px;
+        }
+
+        .chat-header {
+            padding: 15px;
+        }
+
+        .chat-body {
+            padding: 12px;
+        }
+
+        #chatMessages {
+            height: 400px;
+            padding: 12px;
+        }
+
+        .message-content {
+            max-width: 88%;
+        }
+
+        .online-status {
+            display: none;
+        }
+    }
+</style>
+
+<div class="ai-page">
+
+    <!-- Page Heading -->
+    <div class="ai-heading">
+        <h2>AI Machine Assistant</h2>
+        <p>
+            Intelligent machine monitoring, performance analysis and troubleshooting.
+        </p>
+    </div>
+
+    <!-- Chat Card -->
+    <div class="chat-card">
+
+        <!-- Chat Header -->
+        <div class="chat-header">
+
+            <div class="ai-profile">
+
+                <div class="ai-logo">
+                    <i class="bi bi-robot"></i>
+                </div>
+
+                <div>
+                    <h5>FineHH AI Assistant</h5>
+                    <small>Powered by DeepSeek AI</small>
+                </div>
+
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+
+                <span class="online-status">
+                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>
+                    Online
+                </span>
+
+                <button type="button"
+                        class="clear-btn"
+                        onclick="clearChat()">
+                    <i class="bi bi-trash3 me-1"></i>
+                    Clear Chat
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- Chat Body -->
+        <div class="chat-body">
+
+            <!-- Messages -->
+            <div id="chatMessages">
+
+                <div class="welcome-message" id="welcomeMessage">
+
+                    <div class="welcome-icon">
+                        <i class="bi bi-robot"></i>
+                    </div>
+
+                    <h5>Hello! How can I help you?</h5>
+
+                    <p>
+                        I can help you understand machine performance,
+                        identify potential issues and troubleshoot problems.
+                    </p>
+
+                </div>
+
+                <div class="message-row">
+
+                    <div class="message-avatar ai-avatar">
+                        <i class="bi bi-robot"></i>
+                    </div>
+
+                    <div class="message-content">
+
+                        <div class="message-label">
+                            FineHH AI Assistant
+                        </div>
+
+                        <div class="message-bubble ai-bubble">
+                            Welcome! I am your FineHH AI Assistant.
+
+                            You can ask me about machine status, temperature,
+                            pressure, vibration, production data, alarms
+                            and troubleshooting.
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Suggested Questions -->
+            <div class="mt-4 mb-4">
+
+                <div class="suggestion-heading">
+                    <i class="bi bi-lightbulb me-1"></i>
+                    Suggested Questions
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('What is the current machine status?')">
+                        <i class="bi bi-activity me-1"></i>
+                        Machine Status
+                    </button>
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('Which machine has the highest vibration?')">
+                        <i class="bi bi-speedometer2 me-1"></i>
+                        Highest Vibration
+                    </button>
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('Are there any potential machine issues?')">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Machine Issues
+                    </button>
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('Analyze the temperature readings.')">
+                        <i class="bi bi-thermometer-half me-1"></i>
+                        Temperature Analysis
+                    </button>
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('How many products have been rejected?')">
+                        <i class="bi bi-box-seam me-1"></i>
+                        Rejected Products
+                    </button>
+
+                    <button type="button"
+                            class="suggestion-btn"
+                            onclick="sendSuggestion('What could be the reason for machine downtime?')">
+                        <i class="bi bi-tools me-1"></i>
+                        Downtime Analysis
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Input -->
+            <form id="chatForm">
+
+                <div class="chat-input-area">
+
+                    <input type="text"
+                           id="messageInput"
+                           class="form-control"
+                           placeholder="Ask about machine performance, alarms or troubleshooting..."
+                           autocomplete="off"
+                           required />
+
+                    <button type="submit"
+                            id="sendButton"
+                            class="send-btn">
+
+                        <i class="bi bi-send-fill me-1"></i>
+                        Send
+
+                    </button>
+
+                </div>
+
+            </form>
+
+            <div class="chat-footer-note">
+                <i class="bi bi-shield-check me-1"></i>
+                AI responses are generated using available machine readings and conversation context.
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+
+<script>
+
+    const chatMessages = document.getElementById("chatMessages");
+    const messageInput = document.getElementById("messageInput");
+    const chatForm = document.getElementById("chatForm");
+    const sendButton = document.getElementById("sendButton");
+
+    // Store conversation history
+    let chatHistory = [];
+
+    // Render AI responses as Markdown (headings, lists, tables, code, etc.).
+    // DOMPurify sanitizes the generated HTML before it is inserted into the page.
+    function renderAssistantResponse(element, message) {
+
+        const responseText = message || "No response received from AI.";
+
+        if (typeof marked !== "undefined" && typeof DOMPurify !== "undefined") {
+
+            const parsedHtml = marked.parse(responseText, {
+                gfm: true,
+                breaks: false
+            });
+
+            element.innerHTML = DOMPurify.sanitize(parsedHtml);
+
+        } else {
+
+            // Safe fallback if the Markdown libraries are unavailable.
+            element.textContent = responseText;
+
+        }
+    }
+
+    // Add message to chat
+    function addMessage(message, sender) {
+
+        const wrapper = document.createElement("div");
+
+        wrapper.className = "message-row";
+
+        const avatar = document.createElement("div");
+        avatar.className = "message-avatar";
+
+        if (sender === "user") {
+
+            wrapper.classList.add("user-row");
+
+            avatar.classList.add("user-avatar");
+            avatar.innerHTML = '<i class="bi bi-person-fill"></i>';
+
+        } else {
+
+            avatar.classList.add("ai-avatar");
+            avatar.innerHTML = '<i class="bi bi-robot"></i>';
+
+        }
+
+        const content = document.createElement("div");
+        content.className = "message-content";
+
+        const label = document.createElement("div");
+        label.className = "message-label";
+        label.textContent = sender === "user"
+            ? "You"
+            : "FineHH AI Assistant";
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+
+        bubble.classList.add(
+            sender === "user" ? "user-bubble" : "ai-bubble"
+        );
+
+        // Safe text rendering
+        bubble.textContent = message;
+
+        content.appendChild(label);
+        content.appendChild(bubble);
+
+        if (sender === "user") {
+            wrapper.appendChild(content);
+            wrapper.appendChild(avatar);
+        } else {
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(content);
+        }
+
+        chatMessages.appendChild(wrapper);
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        return wrapper;
+    }
+
+    // Show typing indicator
+    function showTypingIndicator() {
+
+        const wrapper = addMessage("", "assistant");
+
+        const bubble = wrapper.querySelector(".message-bubble");
+
+        bubble.innerHTML = `
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                `;
+
+        return wrapper;
+    }
+
+    // Send message to AI
+    async function sendMessage(message) {
+
+        if (!message || !message.trim()) {
+            return;
+        }
+
+        message = message.trim();
+
+        // Hide welcome screen
+        const welcomeMessage = document.getElementById("welcomeMessage");
+
+        if (welcomeMessage) {
+            welcomeMessage.style.display = "none";
+        }
+
+        addMessage(message, "user");
+
+        messageInput.value = "";
+        sendButton.disabled = true;
+
+        const originalButtonText = sendButton.innerHTML;
+
+        sendButton.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span> Sending';
+
+        const loadingMessage = showTypingIndicator();
+
+        try {
+
+            const response = await fetch('@Url.Action("Chat", "AI")', {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    message: message,
+                    history: chatHistory
+
+                })
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    result.answer || result.message ||
+                    "Unable to process your request."
+                );
+
+            }
+
+            // Display AI response
+            const responseBubble =
+                loadingMessage.querySelector(".message-bubble");
+
+            renderAssistantResponse(
+                responseBubble,
+                result.answer || "No response received from AI."
+            );
+
+            // Save conversation history
+            chatHistory.push(
+                { role: "user", content: message },
+                { role: "assistant", content: result.answer }
+            );
+
+        }
+        catch (error) {
+
+            const responseBubble =
+                loadingMessage.querySelector(".message-bubble");
+
+            responseBubble.textContent =
+                "Unable to get an AI response: " + error.message;
+
+        }
+        finally {
+
+            sendButton.disabled = false;
+            sendButton.innerHTML = originalButtonText;
+
+            messageInput.focus();
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        }
+
+    }
+
+    // Form submission
+    chatForm.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        sendMessage(messageInput.value);
+
+    });
+
+    // Suggested questions
+    function sendSuggestion(question) {
+
+        if (!sendButton.disabled) {
+            sendMessage(question);
+        }
+
+    }
+
+    // Clear conversation
+    function clearChat() {
+
+        chatHistory = [];
+
+        chatMessages.innerHTML = `
+                    <div class="welcome-message" id="welcomeMessage">
+                        <div class="welcome-icon">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <h5>Hello! How can I help you?</h5>
+                        <p>
+                            I can help you understand machine performance,
+                            identify potential issues and troubleshoot problems.
+                        </p>
+                    </div>
+
+                    <div class="message-row">
+                        <div class="message-avatar ai-avatar">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <div class="message-label">FineHH AI Assistant</div>
+                            <div class="message-bubble ai-bubble">
+                                Chat cleared! How can I help you?
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+        messageInput.focus();
+
+    }
+
+</script>

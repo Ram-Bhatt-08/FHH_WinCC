@@ -1,0 +1,163 @@
+﻿@model FHH_Demo_WinCC.Models.MachineLiveData
+
+@{
+    ViewData["Title"] = "Machine Live Dashboard";
+}
+
+<div class="container mt-4">
+
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Machine Live Dashboard</h2>
+            <p class="text-muted">
+                Live data from Siemens WinCC REST API
+            </p>
+        </div>
+
+        <span class="badge bg-success">
+            Live Monitoring
+        </span>
+    </div>
+
+    <!-- Email Test Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+                <h5 class="mb-1">Email Alert Configuration</h5>
+                <p class="text-muted mb-0">
+                    Test your SMTP configuration by sending an email to Admin.
+                </p>
+            </div>
+
+            <form asp-controller="Home"
+                  asp-action="SendTestEmail"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-envelope"></i>
+                    Send Test Email
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Email Messages -->
+    @if (TempData["EmailSuccess"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <strong>Success!</strong>
+            @TempData["EmailSuccess"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    @if (TempData["EmailError"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <strong>Error!</strong>
+            @TempData["EmailError"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">
+            @ViewBag.Error
+        </div>
+    }
+
+    <!-- Machine Data Section -->
+    <div id="machineDataContainer">
+
+        @if (Model != null)
+        {
+            @await Html.PartialAsync("_MachineLiveData", Model)
+        }
+
+    </div>
+
+    <!-- Refresh Controls -->
+    <div class="d-flex justify-content-between align-items-center">
+
+        <small class="text-muted" id="updateStatus">
+            Auto updating every 2 seconds
+        </small>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                onclick="refreshMachineData()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh Data
+
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+    async function refreshMachineData() {
+
+        const container =
+            document.getElementById("machineDataContainer");
+
+        const updateStatus =
+            document.getElementById("updateStatus");
+
+        try {
+
+            const response = await fetch(
+                '@Url.Action("GetMachineLivePartial", "Home")',
+                {
+                    method: "GET",
+                    cache: "no-store"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to fetch machine data.");
+            }
+
+            // Get updated HTML from Partial View
+            const html = await response.text();
+
+            // Update only machine data section
+            container.innerHTML = html;
+
+            updateStatus.textContent =
+                "Last refreshed: " +
+                new Date().toLocaleTimeString();
+
+        }
+        catch (error) {
+
+            console.error("Machine data error:", error);
+
+            updateStatus.textContent =
+                "Unable to update machine data. Retrying...";
+
+        }
+    }
+
+    // Automatically update only machine content every 2 seconds
+    const machineRefreshInterval =
+        setInterval(refreshMachineData, 1000);
+
+</script>

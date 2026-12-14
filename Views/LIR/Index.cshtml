@@ -1,0 +1,571 @@
+﻿@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "LIR Reports";
+}
+
+<style>
+    .lir-page {
+        padding-bottom: 20px;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 25px;
+    }
+
+        .page-heading h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #1e293b;
+        }
+
+        .page-heading p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0;
+        }
+
+    .report-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 20px;
+        border: 1px solid #e5eaf0;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .summary-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 21px;
+    }
+
+    .icon-blue {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    .icon-green {
+        background: #f0fdf4;
+        color: #16a34a;
+    }
+
+    .icon-orange {
+        background: #fff7ed;
+        color: #ea580c;
+    }
+
+    .summary-card h3 {
+        font-size: 23px;
+        font-weight: 700;
+        margin: 0;
+        color: #1e293b;
+    }
+
+    .summary-card p {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .report-container {
+        background: white;
+        border: 1px solid #e5eaf0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .report-header {
+        padding: 18px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-bottom: 1px solid #e5eaf0;
+    }
+
+        .report-header h5 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+    .report-search {
+        max-width: 280px;
+        position: relative;
+    }
+
+        .report-search input {
+            padding: 9px 12px 9px 35px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            font-size: 12px;
+            width: 100%;
+            outline: none;
+        }
+
+        .report-search i {
+            position: absolute;
+            left: 12px;
+            top: 11px;
+            color: #94a3b8;
+        }
+
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 750px;
+    }
+
+        .report-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 14px 18px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .report-table td {
+            padding: 15px 18px;
+            border-top: 1px solid #f1f5f9;
+            font-size: 12px;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        .report-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+    .report-number {
+        font-weight: 700;
+        color: #2563eb;
+    }
+
+    .machine-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .email-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .email-sent {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .email-pending {
+        background: #fff7ed;
+        color: #c2410c;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 7px;
+    }
+
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: 0.2s;
+    }
+
+    .view-btn {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    .download-btn {
+        background: #f0fdf4;
+        color: #16a34a;
+    }
+
+    .action-btn:hover {
+        opacity: 0.75;
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+        .empty-state i {
+            font-size: 42px;
+            color: #cbd5e1;
+        }
+
+        .empty-state h6 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-top: 15px;
+            color: #334155;
+        }
+
+        .empty-state p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 5px 0 0;
+        }
+
+    .report-count {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    @@media (max-width: 768px) {
+        .report-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .report-header {
+            align-items: stretch;
+        }
+
+        .report-search {
+            max-width: 100%;
+        }
+    }
+</style>
+
+<div class="lir-page">
+
+    <!-- Page Heading -->
+    <div class="page-heading">
+
+        <div>
+            <h4>
+                <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>
+                LIR Reports
+            </h4>
+
+            <p>
+                View and download automatically generated machine incident reports.
+            </p>
+        </div>
+
+        <div>
+            <a asp-controller="LIR"
+               asp-action="Index"
+               class="btn btn-outline-secondary btn-sm">
+
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Refresh
+
+            </a>
+        </div>
+
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="report-summary">
+
+        <div class="summary-card">
+
+            <div class="summary-icon icon-blue">
+                <i class="bi bi-file-earmark-pdf"></i>
+            </div>
+
+            <div>
+                <h3 id="totalReports">0</h3>
+                <p>Total Generated Reports</p>
+            </div>
+
+        </div>
+
+        <div class="summary-card">
+
+            <div class="summary-icon icon-green">
+                <i class="bi bi-envelope-check"></i>
+            </div>
+
+            <div>
+                <h3 id="sentReports">0</h3>
+                <p>Reports Emailed</p>
+            </div>
+
+        </div>
+
+        <div class="summary-card">
+
+            <div class="summary-icon icon-orange">
+                <i class="bi bi-envelope-exclamation"></i>
+            </div>
+
+            <div>
+                <h3 id="pendingReports">0</h3>
+                <p>Pending Emails</p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Error Message -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- Reports Table -->
+    <div class="report-container">
+
+        <div class="report-header">
+
+            <h5>
+                <i class="bi bi-list-ul me-2 text-primary"></i>
+                Generated Reports
+            </h5>
+
+            <div class="report-search">
+
+                <i class="bi bi-search"></i>
+
+                <input type="text"
+                       id="reportSearch"
+                       placeholder="Search reports or machines..." />
+
+            </div>
+
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+
+                <table class="report-table" id="reportsTable">
+
+                    <thead>
+                        <tr>
+                            <th>Report Number</th>
+                            <th>Machine Name</th>
+                            <th>Machine Stop Time</th>
+                            <th>Generated At</th>
+                            <th>Email Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var report in Model)
+                        {
+                            <tr>
+
+                                <td>
+                                    <span class="report-number">
+                                        @report.ReportNumber
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="machine-name">
+                                        @report.MachineName
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(((DateTime)report.MachineStopDateTime)
+                                        .ToLocalTime()
+                                        .ToString("dd-MMM-yyyy hh:mm:ss tt"))
+                                </td>
+
+                                <td>
+                                    @(((DateTime)report.GeneratedAt)
+                                        .ToLocalTime()
+                                        .ToString("dd-MMM-yyyy hh:mm:ss tt"))
+                                </td>
+
+                                <td>
+
+                                    @if (report.EmailSent)
+                                    {
+                                        <span class="email-status email-sent">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                            Sent
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="email-status email-pending">
+                                            <i class="bi bi-clock-fill"></i>
+                                            Pending
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td>
+
+                                    <div class="action-buttons">
+
+                                        <!-- View PDF -->
+                                        <a asp-controller="LIR"
+                                           asp-action="ViewReport"
+                                           asp-route-id="@report.Id"
+                                           target="_blank"
+                                           class="action-btn view-btn"
+                                           title="View PDF">
+
+                                            <i class="bi bi-eye-fill"></i>
+
+                                        </a>
+
+                                        <!-- Download PDF -->
+                                        <a asp-controller="LIR"
+                                           asp-action="DownloadReport"
+                                           asp-route-id="@report.Id"
+                                           class="action-btn download-btn"
+                                           title="Download PDF">
+
+                                            <i class="bi bi-download"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="p-3 border-top">
+                <span class="report-count" id="visibleCount">
+                    Showing @Model.Count() reports
+                </span>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+
+                <i class="bi bi-file-earmark-pdf"></i>
+
+                <h6>No LIR Reports Available</h6>
+
+                <p>
+                    LIR reports will appear here automatically when a machine stops.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const searchInput = document.getElementById("reportSearch");
+            const table = document.getElementById("reportsTable");
+
+            if (!table) {
+                return;
+            }
+
+            const rows = Array.from(
+                table.querySelectorAll("tbody tr")
+            );
+
+            const total = rows.length;
+
+            const sent = rows.filter(row =>
+                row.querySelector(".email-sent") !== null
+            ).length;
+
+            const pending = total - sent;
+
+            document.getElementById("totalReports").textContent = total;
+            document.getElementById("sentReports").textContent = sent;
+            document.getElementById("pendingReports").textContent = pending;
+
+            const visibleCount = document.getElementById("visibleCount");
+
+            searchInput.addEventListener("input", function () {
+
+                const searchText = this.value.toLowerCase().trim();
+
+                let visible = 0;
+
+                rows.forEach(row => {
+
+                    const rowText = row.textContent.toLowerCase();
+
+                    const matches = rowText.includes(searchText);
+
+                    row.style.display = matches ? "" : "none";
+
+                    if (matches) {
+                        visible++;
+                    }
+
+                });
+
+                visibleCount.textContent =
+                    `Showing ${visible} of ${total} reports`;
+
+            });
+
+        });
+
+    </script>
+
+}

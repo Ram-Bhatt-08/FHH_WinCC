@@ -1,0 +1,542 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - FineHH Monitoring</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/FHH_Demo_WinCC.styles.css" asp-append-version="true" />
+
+    <style>
+            :root {
+                --sidebar-bg: #172337;
+                --sidebar-hover: #263850;
+                --sidebar-text: #cbd5e1;
+                --accent-color: #38bdf8;
+                --page-bg: #f4f7fb;
+                --border-color: #e5eaf0;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                background: var(--page-bg);
+                font-family: "Segoe UI", Arial, sans-serif;
+                color: #1e293b;
+            }
+
+            /* Main Layout */
+            .app-layout {
+                display: flex;
+                min-height: 100vh;
+            }
+
+            /* Sidebar */
+            .sidebar {
+                width: 250px;
+                background: var(--sidebar-bg);
+                color: white;
+                flex-shrink: 0;
+                display: flex;
+                flex-direction: column;
+                transition: transform 0.3s ease;
+                z-index: 1050;
+            }
+
+            .sidebar-brand {
+                height: 75px;
+                padding: 20px 22px;
+                font-size: 20px;
+                font-weight: 700;
+                border-bottom: 1px solid #2d3b50;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .brand-icon {
+                width: 35px;
+                height: 35px;
+                background: #263f5e;
+                color: var(--accent-color);
+                border-radius: 9px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 19px;
+            }
+
+            .sidebar-brand span {
+                color: var(--accent-color);
+            }
+
+            .sidebar-menu {
+                padding: 20px 13px;
+                flex: 1;
+            }
+
+            .sidebar-heading {
+                color: #8291a6;
+                font-size: 10px;
+                font-weight: 700;
+                text-transform: uppercase;
+                padding: 18px 13px 9px;
+                letter-spacing: 1.2px;
+            }
+
+            .sidebar-menu a {
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                padding: 12px 14px;
+                color: var(--sidebar-text);
+                text-decoration: none;
+                border-radius: 8px;
+                margin-bottom: 5px;
+                font-size: 13px;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+
+                .sidebar-menu a i {
+                    font-size: 17px;
+                    width: 20px;
+                    text-align: center;
+                }
+
+                .sidebar-menu a:hover {
+                    background: var(--sidebar-hover);
+                    color: white;
+                }
+
+                .sidebar-menu a.active {
+                    background: #263f5e;
+                    color: white;
+                    border-left: 3px solid var(--accent-color);
+                    padding-left: 11px;
+                }
+
+            .sidebar-bottom {
+                border-top: 1px solid #2d3b50;
+                padding: 16px 20px;
+                color: #8291a6;
+                font-size: 11px;
+            }
+
+            /* Main Area */
+            .main-area {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* Topbar */
+            .topbar {
+                height: 75px;
+                min-height: 75px;
+                background: white;
+                border-bottom: 1px solid var(--border-color);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 28px;
+            }
+
+            .topbar-left {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .topbar-title {
+                font-size: 18px;
+                font-weight: 650;
+                color: #1e293b;
+            }
+
+            .topbar-subtitle {
+                color: #94a3b8;
+                font-size: 11px;
+                margin-top: 2px;
+            }
+
+            .menu-toggle {
+                display: none;
+                border: none;
+                background: #f1f5f9;
+                color: #334155;
+                width: 38px;
+                height: 38px;
+                border-radius: 8px;
+                font-size: 20px;
+            }
+
+            .topbar-right {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+            }
+
+            .system-status {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                color: #15803d;
+                background: #f0fdf4;
+                border: 1px solid #dcfce7;
+                border-radius: 20px;
+                padding: 7px 12px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            .status-dot {
+                width: 7px;
+                height: 7px;
+                background: #22c55e;
+                border-radius: 50%;
+                box-shadow: 0 0 0 3px #dcfce7;
+            }
+
+            .topbar-divider {
+                height: 30px;
+                width: 1px;
+                background: #e5eaf0;
+            }
+
+            .topbar-user {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+            }
+
+            .user-avatar {
+                width: 35px;
+                height: 35px;
+                border-radius: 50%;
+                background: #e0eaff;
+                color: #2459a6;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+            }
+
+            .user-label {
+                font-size: 12px;
+                font-weight: 600;
+                color: #334155;
+            }
+
+            .user-role {
+                font-size: 10px;
+                color: #94a3b8;
+            }
+
+            /* Page Content */
+            .content-area {
+                flex: 1;
+                padding: 26px;
+                min-width: 0;
+            }
+
+            /* Footer */
+            .footer {
+                padding: 16px 26px;
+                color: #94a3b8;
+                font-size: 11px;
+                border-top: 1px solid var(--border-color);
+                background: white;
+                display: flex;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            /* Mobile Sidebar Overlay */
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.5);
+                z-index: 1040;
+            }
+
+            /* Responsive Design */
+            @@media (max-width: 768px) {
+
+                .sidebar {
+                    position: fixed;
+                    top: 0;
+                    bottom: 0;
+                    left: 0;
+                    width: 250px;
+                    transform: translateX(-100%);
+                }
+
+                    .sidebar.show {
+                        transform: translateX(0);
+                    }
+
+                .sidebar-overlay.show {
+                    display: block;
+                }
+
+                .menu-toggle {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                .topbar {
+                    padding: 0 15px;
+                    height: 65px;
+                    min-height: 65px;
+                }
+
+                .topbar-title {
+                    font-size: 15px;
+                }
+
+                .topbar-subtitle {
+                    display: none;
+                }
+
+                .topbar-user {
+                    display: none;
+                }
+
+                .content-area {
+                    padding: 15px;
+                }
+
+                .footer {
+                    padding: 13px 15px;
+                }
+            }
+
+            @@media (max-width: 400px) {
+                .system-status {
+                    padding: 6px 8px;
+                    font-size: 10px;
+                }
+            }
+    </style>
+</head>
+
+<body>
+
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    }
+
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <!-- Brand -->
+            <div class="sidebar-brand">
+
+                <div class="brand-icon">
+                    <i class="bi bi-cpu-fill"></i>
+                </div>
+
+                <div>
+                    FineHH <span>Monitoring</span>
+                </div>
+
+            </div>
+
+            <!-- Navigation -->
+            <nav class="sidebar-menu">
+
+                <div class="sidebar-heading">
+                    Main Menu
+                </div>
+
+                <!-- Dashboard -->
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="@(currentController == "Home" && currentAction == "Index" ? "active" : "")">
+
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    Dashboard
+
+                </a>
+
+                <!-- AI Assistant -->
+                <a asp-controller="AI"
+                   asp-action="Index"
+                   class="@(currentController == "AI" ? "active" : "")">
+
+                    <i class="bi bi-robot"></i>
+                    AI Assistant
+
+                </a>
+
+
+                <!-- LIR Reports -->
+                <a asp-controller="LIR"
+                   asp-action="Index"
+                   class="@(currentController == "LIR" ? "active" : "")">
+
+                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                    LIR Reports
+
+                </a>
+
+            </nav>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-bottom">
+
+                <i class="bi bi-shield-check me-1"></i>
+                FineHH Monitoring System
+
+                <div class="mt-1">
+                    Version 1.0.0
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- Mobile Overlay -->
+        <div class="sidebar-overlay"
+             id="sidebarOverlay"
+             onclick="closeSidebar()">
+        </div>
+
+        <!-- Main Area -->
+        <div class="main-area">
+
+            <!-- Topbar -->
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <!-- Mobile Menu Button -->
+                    <button class="menu-toggle"
+                            type="button"
+                            onclick="toggleSidebar()">
+
+                        <i class="bi bi-list"></i>
+
+                    </button>
+
+                    <div>
+
+                        <div class="topbar-title">
+                            @ViewData["Title"]
+                        </div>
+
+                        <div class="topbar-subtitle">
+                            FineHH Machine Monitoring System
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Topbar Right -->
+                <div class="topbar-right">
+
+                    <div class="system-status">
+                        <span class="status-dot"></span>
+                        System Online
+                    </div>
+
+                    <div class="topbar-divider"></div>
+
+                    <div class="topbar-user">
+
+                        <div class="user-avatar">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+
+                        <div>
+                            <div class="user-label">
+                                Administrator
+                            </div>
+
+                            <div class="user-role">
+                                System User
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- Page Content -->
+            <main class="content-area">
+
+                @RenderBody()
+
+            </main>
+
+            <!-- Footer -->
+            @* <footer class="footer">
+
+                <div>
+                    FineHH Machine Monitoring System &copy; 2026
+                </div>
+
+                <div>
+                    Powered by Siemens WinCC & AI
+                </div>
+
+            </footer> *@
+
+        </div>
+
+    </div>
+
+    <!-- JavaScript -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+
+            function toggleSidebar() {
+
+                document.getElementById("sidebar").classList.toggle("show");
+
+                document.getElementById("sidebarOverlay").classList.toggle("show");
+
+            }
+
+            function closeSidebar() {
+
+                document.getElementById("sidebar").classList.remove("show");
+
+                document.getElementById("sidebarOverlay").classList.remove("show");
+
+            }
+
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>
